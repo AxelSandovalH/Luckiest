@@ -7,21 +7,24 @@ import Gallery from "@/components/Gallery";
 import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
+import { BookingProvider } from "@/components/booking/BookingContext";
 
 export default function Home() {
   return (
-    <div className="flex flex-1 flex-col">
-      <Header />
-      <main className="flex-1">
-        <Hero />
-        <Trust />
-        <Services />
-        <Boat />
-        <Gallery />
-        <Contact />
-      </main>
-      <Footer />
-      <WhatsAppFloat />
-    </div>
+    <BookingProvider>
+      <div className="flex flex-1 flex-col">
+        <Header />
+        <main className="flex-1">
+          <Hero />
+          <Trust />
+          <Services />
+          <Boat />
+          <Gallery />
+          <Contact />
+        </main>
+        <Footer />
+        <WhatsAppFloat />
+      </div>
+    </BookingProvider>
   );
 }

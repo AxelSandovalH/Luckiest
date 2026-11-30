@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useBooking } from "./booking/BookingContext";
 
 const links = [
   { href: "#servicios", label: "Servicios" },
@@ -14,6 +15,7 @@ const WHATSAPP_URL =
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  const { openBooking } = useBooking();
 
   return (
     <header className="fixed top-0 inset-x-0 z-50 bg-navy-deep/90 backdrop-blur border-b border-white/10">
@@ -39,14 +41,13 @@ export default function Header() {
           ))}
         </nav>
 
-        <a
-          href={WHATSAPP_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
+          onClick={() => openBooking()}
           className="hidden md:inline-flex items-center rounded-full bg-gold px-5 py-2 text-sm font-bold text-navy-deep hover:bg-gold-light transition-colors"
         >
           Reserva tu Viaje
-        </a>
+        </button>
 
         <button
           aria-label="Abrir menú"
@@ -76,14 +77,16 @@ export default function Header() {
               {link.label}
             </a>
           ))}
-          <a
-            href={WHATSAPP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              openBooking();
+            }}
             className="inline-flex items-center justify-center rounded-full bg-gold px-5 py-2 text-sm font-bold text-navy-deep"
           >
             Reserva tu Viaje
-          </a>
+          </button>
         </div>
       )}
     </header>

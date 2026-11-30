@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { WHATSAPP_URL } from "./Header";
+import BookButton from "./booking/BookButton";
 
 const highlights = [
   { value: "Manzanillo", label: "Puerto de salida" },
@@ -44,15 +44,10 @@ export default function Hero() {
         </p>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <a
-            href={WHATSAPP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-gold px-8 py-4 font-display text-lg font-bold uppercase tracking-wider text-navy-deep transition-colors hover:bg-gold-light"
-          >
+          <BookButton className="inline-flex items-center justify-center gap-2 rounded-full bg-gold px-8 py-4 font-display text-lg font-bold uppercase tracking-wider text-navy-deep transition-colors hover:bg-gold-light">
             Reserva tu charter
             <span aria-hidden>→</span>
-          </a>
+          </BookButton>
           <a
             href="#servicios"
             className="inline-flex items-center justify-center rounded-full border border-white/40 px-8 py-4 font-display text-lg font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10"
