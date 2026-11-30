@@ -3,16 +3,20 @@ import { WHATSAPP_URL } from "./Header";
 
 export default function Hero() {
   return (
-    <section id="top" className="relative h-[100svh] min-h-[560px] w-full">
+    <section
+      id="top"
+      className="relative h-[100svh] min-h-[640px] w-full bg-navy-deep"
+    >
       <Image
         src="/images/gallery/07-sailfish-release.jpg"
         alt="Liberando un pez vela a bordo del Luckiest II en Manzanillo"
         fill
         priority
+        sizes="100vw"
         className="object-cover object-[65%_center]"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-navy-deep via-navy-deep/60 to-navy-deep/20" />
-      <div className="absolute inset-0 bg-gradient-to-r from-navy-deep/80 via-navy-deep/20 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-navy-deep via-navy-deep/50 to-navy-deep/10" />
+      <div className="absolute inset-0 bg-gradient-to-r from-navy-deep/70 via-navy-deep/10 to-transparent" />
 
       <div className="relative z-10 mx-auto flex h-full max-w-6xl flex-col justify-end px-5 pb-20 sm:px-8 sm:pb-28">
         <p className="mb-3 text-sm font-bold tracking-[0.3em] text-gold uppercase">
@@ -44,6 +48,22 @@ export default function Hero() {
           </a>
         </div>
       </div>
+
+      <a
+        href="#servicios"
+        aria-label="Desplázate hacia abajo"
+        className="absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 animate-bounce text-white/70 sm:block"
+      >
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+          <path
+            d="M6 9l6 6 6-6"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </a>
     </section>
   );
 }
