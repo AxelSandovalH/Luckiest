@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SERVICES, WHATSAPP_NUMBER, type ServiceId } from "./services";
+import { durationsFor, formatUSD, type DurationId } from "./pricing";
 
-const STEPS = ["Fecha", "Tu viaje", "Tus datos"] as const;
+const STEPS = ["Fecha", "Tu viaje", "Pago"] as const;
 const WEEKDAYS = ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"];
 const TIMES = ["Mañana", "Tarde", "Flexible"] as const;
 const MAX_PEOPLE = 15;
@@ -36,13 +37,23 @@ export default function BookingModal({
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [date, setDate] = useState<Date | null>(null);
   const [service, setService] = useState<ServiceId>(initialService ?? "pesca");
+  const [duration, setDuration] = useState<DurationId>(durationsFor(service)[0].id);
   const [people, setPeople] = useState(2);
   const [time, setTime] = useState<(typeof TIMES)[number]>("Mañana");
   const [notes, setNotes] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [sent, setSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+
+  const options = durationsFor(service);
+  const selectedPrice = options.find((o) => o.id === duration) ?? options[0];
+
+  function selectService(next: ServiceId) {
+    setService(next);
+    setDuration(durationsFor(next)[0].id);
+  }
 
   // Lock page scroll, close on Escape, and move focus into the dialog.
   useEffect(() => {
@@ -71,22 +82,51 @@ export default function BookingModal({
   const serviceInfo = SERVICES.find((s) => s.id === service)!;
   const canSend = name.trim().length > 1 && phone.replace(/\D/g, "").length >= 10;
 
-  function sendToWhatsApp() {
+  function askOnWhatsApp() {
     if (!date) return;
     const lines = [
-      "¡Hola! Quiero reservar un viaje en el Luckiest II 🎣",
+      "¡Hola! Quiero preguntar por un viaje en el Luckiest II 🎣",
       "",
-      `• Servicio: ${serviceInfo.name}`,
+      `• Servicio: ${serviceInfo.name} (${selectedPrice.label})`,
       `• Fecha: ${capitalize(longDateFmt.format(date))}`,
       `• Horario preferido: ${time}`,
       `• Personas: ${people}`,
-      `• Nombre: ${name.trim()}`,
-      `• Teléfono: ${phone.trim()}`,
+      `• Nombre: ${name.trim() || "—"}`,
+      `• Teléfono: ${phone.trim() || "—"}`,
     ];
     if (notes.trim()) lines.push(`• Notas: ${notes.trim()}`);
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
     window.open(url, "_blank", "noopener,noreferrer");
-    setSent(true);
+  }
+
+  async function payWithStripe() {
+    if (!date || !canSend) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          service,
+          duration,
+          people,
+          date: date.toISOString().slice(0, 10),
+          time,
+          name: name.trim(),
+          phone: phone.trim(),
+          notes: notes.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || "No se pudo iniciar el pago.");
+      }
+      window.location.href = data.url;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo iniciar el pago.");
+      setLoading(false);
+    }
   }
 
   return (
@@ -121,8 +161,7 @@ export default function BookingModal({
             </svg>
           </button>
 
-          {!sent && (
-            <ol className="mt-5 flex items-center gap-2 text-xs">
+          <ol className="mt-5 flex items-center gap-2 text-xs">
               {STEPS.map((label, i) => (
                 <li key={label} className="flex flex-1 items-center gap-2 last:flex-none">
                   <span
@@ -143,31 +182,10 @@ export default function BookingModal({
                 </li>
               ))}
             </ol>
-          )}
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-5">
-          {sent ? (
-            <div className="py-6 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366]/15 text-2xl">
-                ✓
-              </div>
-              <h3 className="mt-4 font-display text-2xl font-bold uppercase text-navy-deep">
-                ¡Solicitud lista!
-              </h3>
-              <p className="mx-auto mt-2 max-w-xs text-sm text-navy-deep/70">
-                Abrimos WhatsApp con los datos de tu viaje. Envía el mensaje y te
-                confirmamos disponibilidad.
-              </p>
-              <button
-                type="button"
-                onClick={sendToWhatsApp}
-                className="mt-5 text-sm font-semibold text-teal underline underline-offset-2"
-              >
-                ¿No se abrió? Intentar de nuevo
-              </button>
-            </div>
-          ) : step === 0 ? (
+          {step === 0 ? (
             <div>
               <div className="flex items-center justify-between">
                 <button
@@ -232,7 +250,7 @@ export default function BookingModal({
                     <button
                       key={s.id}
                       type="button"
-                      onClick={() => setService(s.id)}
+                      onClick={() => selectService(s.id)}
                       aria-pressed={service === s.id}
                       className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-left transition-colors ${
                         service === s.id
@@ -253,6 +271,35 @@ export default function BookingModal({
                   ))}
                 </div>
               </fieldset>
+
+              {options.length > 1 && (
+                <fieldset>
+                  <legend className="text-[11px] font-bold uppercase tracking-[0.2em] text-navy-deep/50">
+                    Duración
+                  </legend>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {options.map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        onClick={() => setDuration(o.id)}
+                        aria-pressed={duration === o.id}
+                        className={`rounded-2xl border px-3 py-2.5 text-left transition-colors ${
+                          duration === o.id
+                            ? "border-teal bg-teal/5"
+                            : "border-navy-deep/10 hover:border-navy-deep/25"
+                        }`}
+                      >
+                        <span className="block text-sm font-semibold text-navy-deep">{o.label}</span>
+                        <span className="block text-xs text-navy-deep/55">{o.hours}</span>
+                        <span className="mt-1 block font-display text-lg font-bold text-navy-deep">
+                          {formatUSD(o.amountCents)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -313,10 +360,20 @@ export default function BookingModal({
           ) : (
             <div className="space-y-5">
               <div className="rounded-2xl bg-sand px-4 py-3 text-sm text-navy-deep">
-                <p className="font-semibold">{serviceInfo.name}</p>
+                <p className="font-semibold">
+                  {serviceInfo.name} · {selectedPrice.label}
+                </p>
                 <p className="text-navy-deep/65">
                   {date && capitalize(shortDateFmt.format(date))} · {time} · {people}{" "}
                   {people === 1 ? "persona" : "personas"}
+                </p>
+                <p className="mt-2 flex items-baseline justify-between border-t border-navy-deep/10 pt-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-navy-deep/50">
+                    Total
+                  </span>
+                  <span className="font-display text-2xl font-bold text-navy-deep">
+                    {formatUSD(selectedPrice.amountCents)}
+                  </span>
                 </p>
               </div>
               <label className="block">
@@ -345,50 +402,61 @@ export default function BookingModal({
                   className="mt-2 w-full rounded-2xl border border-navy-deep/10 px-4 py-3 text-navy-deep placeholder:text-navy-deep/35"
                 />
               </label>
+              {error && (
+                <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>
+              )}
               <p className="text-xs text-navy-deep/50">
-                Te confirmamos disponibilidad, precio y punto de salida por WhatsApp.
+                Pagas con tarjeta de forma segura con Stripe. ¿Prefieres preguntar
+                antes?{" "}
+                <button
+                  type="button"
+                  onClick={askOnWhatsApp}
+                  className="font-semibold text-teal underline underline-offset-2"
+                >
+                  Escríbenos por WhatsApp
+                </button>
+                .
               </p>
             </div>
           )}
         </div>
 
         {/* Footer actions */}
-        {!sent && (
-          <div className="flex gap-3 border-t border-navy-deep/10 px-6 py-4">
-            {step > 0 && (
-              <button
-                type="button"
-                onClick={() => setStep(step - 1)}
-                className="rounded-full border border-navy-deep/15 px-5 py-3 text-sm font-semibold text-navy-deep hover:bg-navy-deep/5"
-              >
-                ← Atrás
-              </button>
-            )}
-            {step < 2 ? (
-              <button
-                type="button"
-                disabled={step === 0 && !date}
-                onClick={() => setStep(step + 1)}
-                className="flex-1 rounded-full bg-navy-deep px-5 py-3 font-display text-lg font-bold uppercase tracking-wider text-white transition-colors hover:bg-navy disabled:bg-navy-deep/20"
-              >
-                {step === 0
-                  ? date
-                    ? `Continuar — ${shortDateFmt.format(date)}`
-                    : "Elige una fecha"
-                  : "Continuar →"}
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={!canSend}
-                onClick={sendToWhatsApp}
-                className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3 font-display text-lg font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#1ebe5b] disabled:bg-navy-deep/20"
-              >
-                Enviar por WhatsApp
-              </button>
-            )}
-          </div>
-        )}
+        <div className="flex gap-3 border-t border-navy-deep/10 px-6 py-4">
+          {step > 0 && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => setStep(step - 1)}
+              className="rounded-full border border-navy-deep/15 px-5 py-3 text-sm font-semibold text-navy-deep hover:bg-navy-deep/5 disabled:opacity-40"
+            >
+              ← Atrás
+            </button>
+          )}
+          {step < 2 ? (
+            <button
+              type="button"
+              disabled={step === 0 && !date}
+              onClick={() => setStep(step + 1)}
+              className="flex-1 rounded-full bg-navy-deep px-5 py-3 font-display text-lg font-bold uppercase tracking-wider text-white transition-colors hover:bg-navy disabled:bg-navy-deep/20"
+            >
+              {step === 0
+                ? date
+                  ? `Continuar — ${shortDateFmt.format(date)}`
+                  : "Elige una fecha"
+                : `Continuar → ${formatUSD(selectedPrice.amountCents)}`}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={!canSend || loading}
+              onClick={payWithStripe}
+              className="flex flex-1 items-center justify-center gap-2 rounded-full bg-gold px-5 py-3 font-display text-lg font-bold uppercase tracking-wider text-navy-deep transition-colors hover:bg-gold-light disabled:bg-navy-deep/20 disabled:text-white"
+            >
+              {loading ? "Redirigiendo…" : `Pagar ${formatUSD(selectedPrice.amountCents)}`}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
