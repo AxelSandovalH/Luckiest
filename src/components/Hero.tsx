@@ -8,12 +8,12 @@ export default function Hero() {
       className="relative h-[100svh] min-h-[640px] w-full bg-navy-deep"
     >
       <Image
-        src="/images/gallery/07-sailfish-release.jpg"
-        alt="Liberando un pez vela a bordo del Luckiest II en Manzanillo"
+        src="/images/gallery/03-sailfish-crew.jpg"
+        alt="Tripulación del Luckiest II con un pez vela recién capturado"
         fill
         priority
         sizes="100vw"
-        className="object-cover object-[65%_center]"
+        className="object-cover object-[50%_30%]"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-navy-deep via-navy-deep/50 to-navy-deep/10" />
       <div className="absolute inset-0 bg-gradient-to-r from-navy-deep/70 via-navy-deep/10 to-transparent" />

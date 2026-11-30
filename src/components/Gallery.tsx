@@ -5,7 +5,7 @@ const photos = [
   { src: "/images/gallery/02-double-mahi.jpg", alt: "Pescador sosteniendo dos dorados" },
   { src: "/images/gallery/04-family-mahi.jpg", alt: "Familia celebrando la captura de un dorado" },
   { src: "/images/gallery/09-marlin-group.jpg", alt: "Grupo de amigos con un marlin capturado" },
-  { src: "/images/gallery/03-sailfish-crew.jpg", alt: "Tripulación con un pez vela" },
+  { src: "/images/gallery/07-sailfish-release.jpg", alt: "Liberando un pez vela a bordo del Luckiest II" },
   { src: "/images/gallery/10-marlin-dock.jpg", alt: "Marlin descargado en el muelle de Manzanillo" },
   { src: "/images/gallery/06-group-mahi.jpg", alt: "Grupo celebrando la pesca de un dorado" },
   { src: "/images/gallery/13-sailfish-crew-blue.jpg", alt: "Tripulación con camisas azules y un pez vela" },
